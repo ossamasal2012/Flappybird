@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>فلابي بيرد - النسخة الاحترافية</title>
+    <style>
+        :root {
+            --primary-color: #70c5ce;
+            --classic-yellow: #f7d308;
+            --classic-green: #73bf2e;
+            --classic-brown: #ded895;
+            --font-pixel: 'Courier New', Courier, monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #222;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            font-family: var(--font-pixel);
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            height: 100vh;
+            max-height: 700px;
+            background-color: var(--primary-color);
+            border: 4px solid #000;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+        }
+
+        /* القوائم الواجهات */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            color: white;
+            text-align: center;
+        }
+
+        .menu-card {
+            background: var(--classic-brown);
+            padding: 20px;
+            border: 4px solid #543847;
+            border-radius: 10px;
+            width: 80%;
+            box-shadow: 0 8px 0 #8a834c;
+        }
+
+        h1 {
+            color: #f7951e;
+            text-shadow: 3px 3px 0 #000;
+            margin-bottom: 20px;
+            font-size: 2rem;
+        }
+
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            background: var(--classic-green);
+            color: white;
+            border: 3px solid #000;
+            cursor: pointer;
+            font-size: 1.1rem;
+            font-weight: bold;
+            font-family: var(--font-pixel);
+            text-shadow: 1px 1px 0 #000;
+            transition: transform 0.1s;
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        .btn-orange { background: #f7951e; }
+        .btn-blue { background: #3090f0; }
+
+        .hidden { display: none !important; }
+
+        /* الأرقام القياسية */
+        .high-scores-list {
+            text-align: right;
+            margin: 15px 0;
+            color: #543847;
+        }
+
+        /* واجهة الصعوبة */
+        .difficulty-options .btn {
+            font-size: 0.9rem;
+        }
+
+        .current-score {
+            position: absolute;
+            top: 20px;
+            width: 100%;
+            text-align: center;
+            font-size: 3rem;
+            color: white;
+            text-shadow: 3px 3px 0 #000;
+            z-index: 5;
+            pointer-events: none;
+        }
+
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div class="current-score hidden" id="liveScore">0</div>
+
+    <!-- القائمة الرئيسية -->
+    <div id="mainMenu" class="overlay">
+        <div class="menu-card">
+            <h1>فلابي بيرد</h1>
+            <button class="btn" onclick="startGame()">ابدأ اللعبة</button>
+            <button class="btn btn-orange" onclick="showScreen('difficultyMenu')">مستوى الصعوبة</button>
+            <button class="btn btn-blue" onclick="showHighScores()">أرقامي القياسية</button>
+        </div>
+    </div>
+
+    <!-- قائمة الصعوبة -->
+    <div id="difficultyMenu" class="overlay hidden">
+        <div class="menu-card difficulty-options">
+            <h1>اختر الصعوبة</h1>
+            <button class="btn" style="background:#4caf50" onclick="setDifficulty('easy')">سهل</button>
+            <button class="btn" style="background:#ff9800" onclick="setDifficulty('medium')">متوسط</button>
+            <button class="btn" style="background:#f44336" onclick="setDifficulty('hard')">صعب</button>
+            <button class="btn btn-blue" onclick="showScreen('mainMenu')">رجوع</button>
+        </div>
+    </div>
+
+    <!-- قائمة الأرقام القياسية -->
+    <div id="scoresMenu" class="overlay hidden">
+        <div class="menu-card">
+            <h1>أرقامي القياسية</h1>
+            <div class="high-scores-list" id="scoresList">
+                <!-- ستظهر الأرقام هنا -->
+            </div>
+            <button class="btn btn-blue" onclick="showScreen('mainMenu')">رجوع</button>
+        </div>
+    </div>
+
+    <!-- شاشة الخسارة -->
+    <div id="gameOverMenu" class="overlay hidden">
+        <div class="menu-card">
+            <h1 id="overTitle">انتهت اللعبة!</h1>
+            <p style="color:#543847; font-weight:bold" id="finalScore">النتيجة: 0</p>
+            <p style="color:#543847; font-size: 0.8rem;" id="newRecord" class="hidden">🔥 رقم قياسي جديد! 🔥</p>
+            <!-- الزر هنا سيعود للقائمة فقط بناء على طلبك -->
+            <button class="btn" onclick="showScreen('mainMenu')">العودة للقائمة</button>
+        </div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+</div>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const liveScoreDisplay = document.getElementById('liveScore');
+
+    // إعدادات اللعبة الثابتة
+    let gameActive = false;
+    let score = 0;
+    let difficulty = 'medium'; // افتراضي
+    
+    // الأرقام القياسية (تحميل من المحفوظات)
+    let highScores = JSON.parse(localStorage.getItem('flappyHighScores')) || {
+        easy: 0,
+        medium: 0,
+        hard: 0
+    };
+
+    // ضبط أحجام الكانفاس
+    function resize() {
+        canvas.width = canvas.offsetWidth;
+        canvas.height = canvas.offsetHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // إعدادات الصعوبة (سرعة الأنابيب، الفجوة، تكرار الأنابيب)
+    const settings = {
+        easy: { pipeSpeed: 2, gap: 180, spawnRate: 120 },
+        medium: { pipeSpeed: 3, gap: 150, spawnRate: 90 },
+        hard: { pipeSpeed: 4.5, gap: 125, spawnRate: 70 }
+    };
+
+    // كائن الطائر
+    const bird = {
+        x: 50,
+        y: 300,
+        width: 34,
+        height: 24,
+        gravity: 0.5,
+        velocity: 0,
+        jump: -8,
+        draw() {
+            ctx.fillStyle = '#f7d308';
+            // جسم الطائر
+            ctx.fillRect(this.x, this.y, this.width, this.height);
+            // العين
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(this.x + 22, this.y + 4, 8, 8);
+            ctx.fillStyle = '#000';
+            ctx.fillRect(this.x + 26, this.y + 6, 4, 4);
+            // المنقار
+            ctx.fillStyle = '#f7951e';
+            ctx.fillRect(this.x + 28, this.y + 14, 10, 6);
+        },
+        update() {
+            if (!gameActive) return;
+            this.velocity += this.gravity;
+            this.y += this.velocity;
+
+            // الاصطدام بالأرض أو السقف
+            if (this.y + this.height > canvas.height || this.y < 0) {
+                gameOver();
+            }
+        },
+        flap() {
+            if (!gameActive) return;
+            this.velocity = this.jump;
+        }
+    };
+
+    // الأنابيب
+    let pipes = [];
+    let frameCount = 0;
+
+    function createPipe() {
+        const currentSet = settings[difficulty];
+        const minHeight = 50;
+        const maxHeight = canvas.height - currentSet.gap - minHeight;
+        const topHeight = Math.floor(Math.random() * (maxHeight - minHeight + 1)) + minHeight;
+
+        pipes.push({
+            x: canvas.width,
+            top: topHeight,
+            width: 52,
+            passed: false
+        });
+    }
+
+    function drawPipes() {
+        const currentSet = settings[difficulty];
+        pipes.forEach((pipe, index) => {
+            pipe.x -= currentSet.pipeSpeed;
+
+            // لون الأنابيب (كلاسيكي أخضر)
+            ctx.fillStyle = '#73bf2e';
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 3;
+
+            // أنبوب علوي
+            ctx.fillRect(pipe.x, 0, pipe.width, pipe.top);
+            ctx.strokeRect(pipe.x, 0, pipe.width, pipe.top);
+
+            // أنبوب سفلي
+            const bottomY = pipe.top + currentSet.gap;
+            ctx.fillRect(pipe.x, bottomY, pipe.width, canvas.height - bottomY);
+            ctx.strokeRect(pipe.x, bottomY, pipe.width, canvas.height - bottomY);
+
+            // التحقق من تجاوز الأنبوب (نقطة)
+            if (!pipe.passed && bird.x > pipe.x + pipe.width) {
+                score++;
+                pipe.passed = true;
+                liveScoreDisplay.innerText = score;
+            }
+
+            // التحقق من التصادم
+            if (
+                bird.x < pipe.x + pipe.width &&
+                bird.x + bird.width > pipe.x &&
+                (bird.y < pipe.top || bird.y + bird.height > bottomY)
+            ) {
+                gameOver();
+            }
+
+            // حذف الأنابيب الخارجة من الشاشة
+            if (pipe.x + pipe.width < 0) {
+                pipes.splice(index, 1);
+            }
+        });
+    }
+
+    // التحكم في الشاشات
+    function showScreen(screenId) {
+        document.querySelectorAll('.overlay').forEach(s => s.classList.add('hidden'));
+        document.getElementById(screenId).classList.remove('hidden');
+        if (screenId === 'mainMenu') {
+            resetGameEngine();
+        }
+    }
+
+    function setDifficulty(level) {
+        difficulty = level;
+        showScreen('mainMenu');
+    }
+
+    function showHighScores() {
+        const list = document.getElementById('scoresList');
+        list.innerHTML = `
+            <p>سهل: ${highScores.easy}</p>
+            <p>متوسط: ${highScores.medium}</p>
+            <p>صعب: ${highScores.hard}</p>
+        `;
+        showScreen('scoresMenu');
+    }
+
+    function startGame() {
+        resetGameEngine();
+        gameActive = true;
+        document.querySelectorAll('.overlay').forEach(s => s.classList.add('hidden'));
+        liveScoreDisplay.classList.remove('hidden');
+        liveScoreDisplay.innerText = '0';
+    }
+
+    function resetGameEngine() {
+        gameActive = false;
+        score = 0;
+        bird.y = 300;
+        bird.velocity = 0;
+        pipes = [];
+        frameCount = 0;
+    }
+
+    function gameOver() {
+        if (!gameActive) return;
+        gameActive = false;
+        
+        // التحقق من الرقم القياسي
+        let isNewRecord = false;
+        if (score > highScores[difficulty]) {
+            highScores[difficulty] = score;
+            localStorage.setItem('flappyHighScores', JSON.stringify(highScores));
+            isNewRecord = true;
+        }
+
+        document.getElementById('finalScore').innerText = "النتيجة: " + score;
+        const recordTag = document.getElementById('newRecord');
+        if (isNewRecord) recordTag.classList.remove('hidden');
+        else recordTag.classList.add('hidden');
+
+        showScreen('gameOverMenu');
+    }
+
+    // حلقة اللعبة الأساسية
+    function loop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // رسم الخلفية (سحب مبسطة)
+        ctx.fillStyle = 'rgba(255,255,255,0.3)';
+        ctx.fillRect(100, 100, 50, 20);
+        ctx.fillRect(250, 200, 70, 25);
+
+        if (gameActive) {
+            frameCount++;
+            if (frameCount % settings[difficulty].spawnRate === 0) {
+                createPipe();
+            }
+        }
+
+        drawPipes();
+        bird.update();
+        bird.draw();
+
+        requestAnimationFrame(loop);
+    }
+
+    // التفاعل مع اللمس/الضغط (استجابة فورية)
+    const handleAction = (e) => {
+        if (e.type === 'touchstart') e.preventDefault();
+        bird.flap();
+    };
+
+    window.addEventListener('mousedown', handleAction);
+    window.addEventListener('touchstart', handleAction, { passive: false });
+    window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' || e.code === 'ArrowUp') bird.flap();
+    });
+
+    // بدء المحرك
+    loop();
+
+</script>
+</body>
+</html>
